@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Route to GPX</title>
+  <meta name="description" content="Turn a FlightAware or ForeFlight route string into a GPX file you can view in Windy.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23101b2d'/%3E%3Cpath d='M6 23 13 12l6 6 7-10' fill='none' stroke='%23e83fb4' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24 13 12l6 6 8-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <h1>Route to GPX</h1>
+    </div>
+    <p class="tagline">Paste a route from FlightAware or ForeFlight, download the GPX, drop it into Windy.</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-label="Route">
+      <label class="field">
+        <span class="field-label">Route</span>
+        <textarea id="route" rows="4" spellcheck="false" autocapitalize="characters" autocomplete="off"
+          placeholder="XOPLI UG448 IKBIX PEAKY ORL CRG VIYAP JROSS Q135 ELMSZ …"></textarea>
+      </label>
+
+      <div class="pair">
+        <label class="field">
+          <span class="field-label">From <em>optional</em></span>
+          <input id="origin" type="text" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="e.g. MPTO">
+        </label>
+        <label class="field">
+          <span class="field-label">To <em>optional</em></span>
+          <input id="destination" type="text" spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="e.g. KJFK">
+        </label>
+      </div>
+
+      <div class="pair">
+        <label class="field">
+          <span class="field-label">Labels in the GPX</span>
+          <select id="labels">
+            <option value="filed">Fixes in the route string</option>
+            <option value="all">Every fix, including along airways</option>
+            <option value="none">None, just the line</option>
+          </select>
+        </label>
+        <label class="field">
+          <span class="field-label">Line</span>
+          <select id="lineType">
+            <option value="trk">Track, curved great-circle</option>
+            <option value="rte">Route, waypoints only</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="actions">
+        <button id="download" class="primary" type="button" disabled>Download GPX</button>
+        <a class="button" href="https://www.windy.com/uploader" target="_blank" rel="noopener">Open Windy uploader</a>
+        <button id="example" class="link" type="button">Try an example</button>
+      </div>
+
+      <p id="summary" class="summary" role="status">Loading navigation data…</p>
+      <ul id="issues" class="issues"></ul>
+
+      <div id="pasteBox" class="paste" hidden>
+        <label class="field">
+          <span class="field-label">Or paste coordinates for the missing fixes</span>
+          <textarea id="pasteText" rows="3" spellcheck="false"
+            placeholder="Rows copied from FlightAware's route table, or lines like:&#10;XOPLI 15.2500 -81.5000"></textarea>
+        </label>
+        <button id="pasteApply" type="button">Use these</button>
+      </div>
+
+      <div id="customBox" class="custom" hidden>
+        <span class="field-label">Your saved fixes</span>
+        <ul id="customList" class="chips"></ul>
+      </div>
+    </section>
+
+    <section class="map-wrap" aria-label="Map preview">
+      <div id="map"></div>
+      <p id="mapNote" class="map-note" hidden>Map preview unavailable (couldn't load the map library). The GPX download still works.</p>
+    </section>
+
+    <section class="table-wrap" aria-label="Waypoints">
+      <table id="waypoints">
+        <thead>
+          <tr>
+            <th class="n">#</th><th>Fix</th><th>Type</th><th>Via</th>
+            <th class="n">Latitude</th><th class="n">Longitude</th><th class="n">Leg NM</th><th class="n">Total NM</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <footer>
+    <p id="dataInfo">Navigation data: loading…</p>
+    <p>
+      Sources: FAA NASR 28-day subscription; <a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> for airports and navaids outside the US;
+      FlightGear's 2013 open fix and airway files (GPL) as a last resort for foreign fixes. For weather planning only &mdash; not for navigation.
+    </p>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

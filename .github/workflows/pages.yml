@@ -1,0 +1,78 @@
+name: Update nav data and deploy
+
+# - On every push to main: publish the site to GitHub Pages.
+# - Once a day: check whether a new 28-day FAA data cycle has started; if so,
+#   rebuild the files in /data, commit them, and publish.
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 9 * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Rebuild the nav data even if the cycle has not changed
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Refresh nav data
+        if: github.event_name != 'push'
+        shell: pwsh
+        run: |
+          if ('${{ inputs.force }}' -eq 'true') { ./tools/build-navdata.ps1 -Force } else { ./tools/build-navdata.ps1 }
+
+      - name: Commit new data
+        id: commit
+        if: github.event_name != 'push'
+        run: |
+          if [ -n "$(git status --porcelain data)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data
+            git commit -m "Nav data: FAA cycle $(sed -E 's/.*"cycle":"([^"]+)".*/\1/' data/meta.json)"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Decide whether to publish
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ] || [ "${{ steps.commit.outputs.changed }}" = "true" ]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/configure-pages@v5
+        if: steps.decide.outputs.deploy == 'true'
+
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.decide.outputs.deploy == 'true'
+        with:
+          path: .
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.deploy == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
