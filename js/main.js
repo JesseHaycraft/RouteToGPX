@@ -66,10 +66,13 @@ function initMap() {
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  // The map box grows and shrinks with the panel beside it.
+  new ResizeObserver(() => map.invalidateSize()).observe($('map'));
 }
 
 function drawMap(points) {
   if (!map) return;
+  map.invalidateSize();
   layer.clearLayers();
   if (!points.length) return;
   const line = densify(points).map((p) => [p.lat, p.lon]);
