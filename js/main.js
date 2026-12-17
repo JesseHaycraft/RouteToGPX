@@ -111,6 +111,7 @@ function renderTable(points) {
     const idCell = node('td', { className: 'id', textContent: p.id });
     if (p.name) idCell.append(node('span', { className: 'sub', textContent: p.name }));
     if (p.src === 'old') idCell.append(node('span', { className: 'tag', textContent: '2013 data', title: 'From older open data; position may be out of date' }));
+    if (p.src === 'extra') idCell.append(node('span', { className: 'tag', textContent: p.from, title: 'Not from the FAA data; check its position' }));
     el.tbody.append(node('tr', { className: p.filed ? '' : 'along' }, [
       node('td', { className: 'n', textContent: String(i + 1) }),
       idCell,

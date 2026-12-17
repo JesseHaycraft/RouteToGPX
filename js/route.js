@@ -1,10 +1,12 @@
 // Turns a route string ("XOPLI UG448 IKBIX PEAKY ORL ... SIE CAMRN5") into an
 // ordered list of points with coordinates, expanding airways, SIDs and STARs.
 
-import { distanceNm, destinationPoint } from './geo.js';
+import { distanceNm, destinationPoint, parseCoordPart } from './geo.js';
 
 const SKIP_WORDS = new Set(['DCT', 'DIRECT', 'SID', 'STAR', 'IFR', 'VFR']);
 const SPEED_LEVEL = /^[NKM]\d{3,4}[FASM]\d{3,4}$/; // N0450F350
+// What can follow a point after a slash: N0454F270, M076, F250, N0440VFR, or a delay such as D0+10.
+const POINT_SUFFIX = /\/(?:[NKM]\d{3,4}(?:[FASM]\d{3,4}|VFR)?|[FASM]\d{3,4}|D\d+(?:\+\d+)?)$/;
 const AIRWAY_LIKE = /^[A-Z]{1,3}\d{1,4}[A-Z]?$/;   // J53, Q135, UG448, V44
 const PROC_LIKE = /^([A-Z]{3,6})(\d)$/;            // CAMRN5, DEEZZ6
 const FIX_RADIAL_DIST = /^([A-Z]{2,5})(\d{3})(\d{3})$/; // SIE067029
@@ -18,6 +20,13 @@ function dms(d, m, s) {
 // Lat/long written as a single route token. Returns {lat, lon} or null.
 export function parseCoordToken(tok) {
   let m;
+  // 43.00°N/53.00°W, 43°30'N/53°15'W
+  if (/[°º]/.test(tok)) {
+    const parts = tok.replace(/º/g, '°').split(/[\/,]/);
+    const lat = parseCoordPart(parts[0], true);
+    const lon = parseCoordPart(parts[1], false);
+    return parts.length === 2 && lat != null && lon != null ? check(lat, lon) : null;
+  }
   // 46N078W, 4620N07805W, 3407N/11830W, 340730N/1183015W
   if ((m = tok.match(/^(\d{2})(\d{2})?(\d{2})?([NS])\/?(\d{3})(\d{2})?(\d{2})?([EW])$/))) {
     return check(sign(dms(m[1], m[2], m[3]), m[4]), sign(dms(m[5], m[6], m[7]), m[8]));
@@ -59,12 +68,15 @@ export function tokenize(text) {
   for (let raw of String(text || '').toUpperCase().split(/\s+/)) {
     raw = raw.replace(/^[,;]+|[,;]+$/g, '');
     if (!raw) continue;
+    // Speed, level and delay don't move the line, so drop them before reading the point.
+    while (POINT_SUFFIX.test(raw)) raw = raw.replace(POINT_SUFFIX, '');
     const coord = parseCoordToken(raw);
-    if (coord) {
-      out.push({ text: raw, coord });
+    // A lat/long that can't be read stays in one piece, so the page can show it as typed.
+    if (coord || /^-?\d+(\.\d+)?[°º\/,]/.test(raw)) {
+      out.push(coord ? { text: raw, coord } : { text: raw });
       continue;
     }
-    // "ORL/N0450F350" carries a speed/level change; "KMCO..ORL.J53.CRG" uses dots as separators.
+    // "KMCO..ORL.J53.CRG" uses dots as separators.
     for (const part of raw.split('/')[0].split('.')) {
       if (!part || SKIP_WORDS.has(part) || SPEED_LEVEL.test(part)) continue;
       out.push({ text: part });
@@ -419,6 +431,7 @@ export function decodeRoute(input, nav, custom = new Map()) {
 
   for (const p of out) {
     if (p.src === 'old' && !p.via) note('info', `${p.id} comes from 2013 open data — check its position.`);
+    if (p.src === 'extra') note('info', `${p.id} isn't in the FAA data; its position comes from ${p.from} — check it.`);
   }
   for (let i = 1; i < out.length; i++) {
     const d = distanceNm(out[i - 1], out[i]);

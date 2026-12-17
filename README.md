@@ -4,7 +4,7 @@ Turns a FlightAware or ForeFlight route into a GPX file for [Windy](https://www.
 
 https://jessehaycraft.github.io/RouteToGPX/
 
-US data is from the FAA and updates every 28 days. Foreign airports and navaids are from OurAirports. Other foreign fixes are from FlightGear (2013, GPL), so double-check those.
+US data is from the FAA and updates every 28 days. Foreign airports and navaids are from OurAirports. Other foreign fixes are from FlightGear (2013, GPL), so double-check those. A few newer ones are added by hand in `data/extra-fixes.txt`.
 
 To run it locally, use `tools/serve.ps1`.
 

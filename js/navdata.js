@@ -87,14 +87,19 @@ export class NavData {
     }
   }
 
-  // The 2013 open worldwide data is only fetched when a route needs it.
+  // The 2013 open worldwide data and the hand-kept extra fixes are only fetched when a route needs them.
   loadFallback() {
     if (!this._fallbackPromise) {
       this._fallbackPromise = (async () => {
-        const [fixes, airways] = await Promise.all([
+        const [extra, fixes, airways] = await Promise.all([
+          fetchText(`${this.base}extra-fixes.txt${this._v}`),
           fetchText(`${this.base}fallback-fixes.txt${this._v}`),
           fetchText(`${this.base}fallback-airways.txt${this._v}`),
         ]);
+        for (const line of lines(extra)) {
+          const [id, lat, lon, from] = line.split(',');
+          add(this.fallbackFixes, id, { id, lat: +lat, lon: +lon, kind: 'fix', src: 'extra', from });
+        }
         for (const line of lines(fixes)) {
           const [id, lat, lon] = line.split(',');
           add(this.fallbackFixes, id, { id, lat: +lat, lon: +lon, kind: 'fix', src: 'old' });
