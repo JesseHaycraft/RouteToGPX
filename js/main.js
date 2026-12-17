@@ -112,12 +112,12 @@ function initMap() {
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
   // The map box grows and shrinks with the panel beside it.
-  new ResizeObserver(() => map.invalidateSize()).observe($('map'));
+  new ResizeObserver(() => map.invalidateSize({ animate: false })).observe($('map'));
 }
 
 function drawMap(points) {
   if (!map) return;
-  map.invalidateSize();
+  map.invalidateSize({ animate: false });
   layer.clearLayers();
   if (!points.length) return;
   const line = densify(points).map((p) => [p.lat, p.lon]);
@@ -129,7 +129,7 @@ function drawMap(points) {
     if (p.filed) marker.bindTooltip(p.id, { permanent: true, direction: 'top', offset: [0, -4], className: 'wp-label' });
     else marker.bindTooltip(p.id, { direction: 'top', className: 'wp-label' });
   }
-  map.fitBounds(L.latLngBounds(line), { padding: [28, 28], maxZoom: 9 });
+  map.fitBounds(L.latLngBounds(line), { padding: [28, 28], maxZoom: 9, animate: false });
 }
 
 // ---------------------------------------------------------------- rendering
