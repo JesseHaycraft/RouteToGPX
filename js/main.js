@@ -125,6 +125,14 @@ function renderTable(points) {
   });
 }
 
+// Opens OpenNav's search for a fix in a new tab. Their search only accepts a posted form, so a plain link won't do.
+function openNavLookup(id) {
+  return node('form', { className: 'lookup', method: 'post', action: 'https://opennav.com/search', target: '_blank', rel: 'noopener' }, [
+    node('input', { type: 'hidden', name: 'q', value: id }),
+    node('button', { type: 'submit', className: 'link', textContent: `Look up ${id} on OpenNav` }),
+  ]);
+}
+
 function renderIssues() {
   el.issues.replaceChildren();
   for (const id of result.unknownFixes) {
@@ -144,11 +152,13 @@ function renderIssues() {
       saveCustom();
       update();
     });
-    el.issues.append(node('li', { className: 'issue error' }, [
+    const item = node('li', { className: 'issue error' }, [
       node('strong', { textContent: id }),
       " isn't in the nav data, so it's left out of the line. Add its position to include it:",
       form,
-    ]));
+    ]);
+    if (/^[A-Z]{2,5}$/.test(id)) item.append(openNavLookup(id));
+    el.issues.append(item);
   }
   for (const issue of result.issues) {
     el.issues.append(node('li', { className: `issue ${issue.level}`, textContent: issue.text }));

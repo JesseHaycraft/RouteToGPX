@@ -19,8 +19,8 @@ function parsePointList(text) {
   });
 }
 
-async function fetchText(url) {
-  const res = await fetch(url);
+async function fetchText(url, options) {
+  const res = await fetch(url, options);
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
   return res.text();
 }
@@ -92,7 +92,7 @@ export class NavData {
     if (!this._fallbackPromise) {
       this._fallbackPromise = (async () => {
         const [extra, fixes, airways] = await Promise.all([
-          fetchText(`${this.base}extra-fixes.txt${this._v}`),
+          fetchText(`${this.base}extra-fixes.txt`, { cache: 'no-cache' }),
           fetchText(`${this.base}fallback-fixes.txt${this._v}`),
           fetchText(`${this.base}fallback-airways.txt${this._v}`),
         ]);
