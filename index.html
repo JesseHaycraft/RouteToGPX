@@ -15,7 +15,7 @@
       <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 24 13 12l6 6 8-11" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <h1>Route to GPX</h1>
     </div>
-    <p class="tagline">Paste a route from FlightAware or ForeFlight, download the GPX, drop it into Windy.</p>
+    <p class="tagline">Paste a route from FlightAware or ForeFlight, or open a .fpl file. Download the GPX and drop it into Windy.</p>
   </header>
 
   <main>
@@ -58,6 +58,8 @@
       <div class="actions">
         <button id="download" class="primary" type="button" disabled>Download GPX</button>
         <a class="button" href="https://www.windy.com/uploader" target="_blank" rel="noopener">Open Windy uploader</a>
+        <button id="openFile" type="button">Open .fpl file</button>
+        <input id="fileInput" type="file" hidden>
         <button id="example" class="link" type="button">Try an example</button>
       </div>
 
@@ -108,7 +110,7 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script type="module">
     // GitHub Pages lets browsers reuse files for 10 minutes. Ask for newer copies first, so an update shows on the next load.
-    const files = ['main', 'route', 'navdata', 'gpx', 'geo'].map((name) => `js/${name}.js`).concat('css/style.css');
+    const files = ['main', 'route', 'navdata', 'gpx', 'geo', 'fpl'].map((name) => `js/${name}.js`).concat('css/style.css');
     await Promise.all(files.map((file) => fetch(file, { cache: 'no-cache' }).then((res) => res.text()).catch(() => {})));
     await import('./js/main.js');
   </script>

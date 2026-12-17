@@ -1,6 +1,6 @@
 # Route to GPX
 
-Turns a FlightAware or ForeFlight route into a GPX file for [Windy](https://www.windy.com/uploader).
+Turns a FlightAware or ForeFlight route, or a `.fpl` flight plan, into a GPX file for [Windy](https://www.windy.com/uploader).
 
 https://jessehaycraft.github.io/RouteToGPX/
 

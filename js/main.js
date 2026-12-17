@@ -1,6 +1,7 @@
 import { NavData } from './navdata.js';
 import { decodeRoute } from './route.js';
 import { buildGpx } from './gpx.js';
+import { looksLikeFpl, parseFpl } from './fpl.js';
 import { densify, distanceNm, parseCoordPart } from './geo.js';
 
 const EXAMPLE = {
@@ -14,6 +15,7 @@ const el = {
   route: $('route'), origin: $('origin'), destination: $('destination'),
   labels: $('labels'), lineType: $('lineType'),
   download: $('download'), example: $('example'),
+  openFile: $('openFile'), fileInput: $('fileInput'),
   summary: $('summary'), issues: $('issues'),
   pasteBox: $('pasteBox'), pasteText: $('pasteText'), pasteApply: $('pasteApply'),
   customBox: $('customBox'), customList: $('customList'),
@@ -53,6 +55,49 @@ function saveInputs() {
     route: el.route.value, origin: el.origin.value, destination: el.destination.value,
     labels: el.labels.value, lineType: el.lineType.value,
   });
+}
+
+// ---------------------------------------------------------------- flight plan files
+
+// The last .fpl opened: { text, points, missing }. Its points are used as they are while
+// the route box still holds the text it filled in.
+let plan = store.get('rtg.plan', null);
+
+// Returns an error message, or '' if the file was read.
+function importPlan(text) {
+  try {
+    const { points, missing } = parseFpl(text);
+    plan = { text: points.map((p) => p.id).join(' '), points, missing };
+    store.set('rtg.plan', plan);
+    el.route.value = plan.text;
+    el.origin.value = el.destination.value = '';
+    return '';
+  } catch (err) {
+    return err.message;
+  }
+}
+
+async function openPlanFile(file) {
+  if (!file) return;
+  update(importPlan(await file.text()));
+}
+
+const planInUse = () => plan && el.route.value === plan.text && !el.origin.value.trim() && !el.destination.value.trim();
+
+function planResult() {
+  const issues = [{ level: 'info', text: 'Every position comes from the flight plan file.' }];
+  if (plan.missing.length) issues.push({ level: 'warn', text: `The file has no position for ${plan.missing.join(', ')}, so it's left out of the line.` });
+  return { points: plan.points, issues, unknownFixes: [] };
+}
+
+// Fixes the person typed in, plus any from the last flight plan file that the nav data doesn't have.
+function ownFixes() {
+  const own = new Map();
+  for (const p of plan ? plan.points : []) {
+    if (p.kind === 'fix' && !nav.fixes.has(p.id) && !nav.navaids.has(p.id) && !nav.airports.has(p.id)) own.set(p.id, p);
+  }
+  for (const [id, c] of custom) own.set(id, c);
+  return own;
 }
 
 // ---------------------------------------------------------------- map
@@ -193,21 +238,28 @@ function renderSummary() {
 
 // ---------------------------------------------------------------- decode
 
-async function update() {
+async function update(fileError = '') {
   if (!ready) return;
+  let unreadable = false; // a pasted flight plan that can't be parsed
+  if (looksLikeFpl(el.route.value)) {
+    fileError = importPlan(el.route.value);
+    unreadable = Boolean(fileError);
+  }
   saveInputs();
   const id = ++runId;
   const input = { route: el.route.value, origin: el.origin.value, destination: el.destination.value };
-  let r = decodeRoute(input, nav, custom);
+  const own = ownFixes();
+  let r = unreadable ? { points: [], issues: [], unknownFixes: [] } : planInUse() ? planResult() : decodeRoute(input, nav, own);
   if (r.wantsFallback && !nav.fallbackLoaded) {
     try {
       await nav.loadFallback();
       if (id !== runId) return; // a newer edit superseded this one
-      r = decodeRoute(input, nav, custom);
+      r = decodeRoute(input, nav, own);
     } catch (err) {
       r.issues.push({ level: 'info', text: "Couldn't load the extra worldwide fix list, so only FAA and OurAirports data was searched." });
     }
   }
+  if (fileError) r.issues.unshift({ level: 'error', text: fileError });
   result = r;
   renderSummary();
   renderIssues();
@@ -217,7 +269,7 @@ async function update() {
 }
 
 let timer = 0;
-const updateSoon = () => { clearTimeout(timer); timer = setTimeout(update, 200); };
+const updateSoon = () => { clearTimeout(timer); timer = setTimeout(() => update(), 200); };
 
 // ---------------------------------------------------------------- actions
 
@@ -264,6 +316,15 @@ initMap();
 renderTable([]);
 renderCustom();
 
+el.openFile.addEventListener('click', () => el.fileInput.click());
+el.fileInput.addEventListener('change', () => {
+  openPlanFile(el.fileInput.files[0]);
+  el.fileInput.value = ''; // so the same file can be picked again
+});
+el.route.addEventListener('paste', (ev) => {
+  const file = ev.clipboardData && ev.clipboardData.files[0];
+  if (file) { ev.preventDefault(); openPlanFile(file); }
+});
 for (const input of [el.route, el.origin, el.destination]) input.addEventListener('input', updateSoon);
 el.labels.addEventListener('change', saveInputs);
 el.lineType.addEventListener('change', saveInputs);
